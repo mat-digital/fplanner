@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planner</title>
+<meta name="claude:search" content="Eine einfache Rezept- und Einkaufs-App fürs Handy. Man sieht Rezeptkarten mit Kalorien und Protein, öffnet Zutaten und Zubereitung und legt Rezepte mit einem Tipp auf die Einkaufsliste. Die Liste fasst alle Zutaten zusammen, sortiert nach Bereichen zum Abhaken. Grün-weiße Oberfläche wie eine Einkaufszettel-App.">
+<meta name="theme-color" content="#050b22">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1026);--ink:light-dark(#0f1730,#e7ecff);--mut:light-dark(#5a6482,#9aa6c8);--g:#2f5bff;--g2:light-dark(#eaf0ff,#141d3d);--line:light-dark(#d9e1f5,#26315a);--acc:#0ea5e9;--card:light-dark(#fff,#0f1733)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0}
+button,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:radial-gradient(120% 160% at 15% 0%,#1b3a9e,#050b22 70%);color:#fff;border-bottom:1px solid #38ccff55;padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:5}
+header .wrap{padding-top:16px}
+header h1{font-size:clamp(28px,6vw,40px);font-weight:800;display:flex;align-items:center;gap:12px;font-style:italic}
+header h1 span{background:linear-gradient(180deg,#fff 0 45%,#8fb0ff 50%,#dbe8ff 55%);-webkit-background-clip:text;background-clip:text;color:transparent}
+header h1 img{width:46px;height:46px;border-radius:12px;box-shadow:0 4px 18px #2f5bff88}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:12px}
+nav a{color:#fff;text-decoration:none;padding:12px 8px;border-radius:12px 12px 0 0;font-weight:600;text-align:center;min-height:48px}
+nav a[aria-current]{background:var(--bg);color:var(--ink);box-shadow:inset 0 3px 0 #38ccff}
+.badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--acc);color:#fff;font-size:13px;line-height:22px}
+.badge:empty{display:none}
+</style>
+<header><div class="wrap">
+ <h1><img src="icon-192.png" alt=""><span>Planner</span></h1>
+ <nav><a href="#rezepte">Rezepte</a><a href="#einkauf">Einkaufsliste<span class="badge" id="badge"></span></a></nav>
+</div></header>
+
+<style>
+main{padding:16px 0 calc(40px + env(safe-area-inset-bottom))}
+section[hidden]{display:none}
+.filt{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+.filt button{flex:none;min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.filt button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.rc{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,var(--card),var(--g2));box-shadow:0 1px 0 #fff inset,0 6px 16px -8px #2f5bff55;display:flex;flex-direction:column;overflow:hidden}
+.rc.on{border-color:var(--g);box-shadow:inset 0 0 0 1px var(--g)}
+.rc .open{all:unset;cursor:pointer;padding:14px 14px 10px;display:flex;flex-direction:column;gap:6px}
+.rc small{color:var(--acc);font-weight:600}
+.rc h3{font-size:21px}
+.meta{font-size:14px;color:var(--mut)}
+.meta b{color:var(--ink)}
+.add{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.add .tg{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--g);background:transparent;color:var(--g);font-weight:600;cursor:pointer}
+:root[data-theme=dark] .add .tg{color:#8fb0ff;border-color:#8fb0ff}
+.rc.on .add .tg{background:var(--g);color:#fff;border-color:var(--g)}
+.pm{display:flex;align-items:center;gap:4px}
+.pm button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:20px}
+.pm span{min-width:56px;text-align:center;font-size:14px}
+</style>
+<main class="wrap">
+<section id="rezepte">
+ <div class="filt" id="filt"></div>
+ <div class="cards" id="cards"></div>
+</section>
+
+<style>
+.sel{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
+.sel .row{display:flex;align-items:center;gap:8px;padding:6px 0 6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.sel .row{flex-wrap:wrap}.sel .row b{flex:1 1 100%;font-weight:600;padding-top:4px}.sel .row .pm{flex:1}
+.sel .x{width:44px;height:44px;border:0;background:none;cursor:pointer;font-size:22px;color:var(--mut)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.btn.pri{background:linear-gradient(180deg,#4f78ff,#2443d6);color:#fff;border-color:#2443d6;box-shadow:0 4px 12px -4px #2f5bffaa}
+.grp h3{font-size:19px;margin:18px 0 4px;color:var(--g)}
+:root[data-theme=dark] .grp h3{color:#8fb0ff}
+.it{display:flex;gap:12px;align-items:center;min-height:52px;border-bottom:1px solid var(--line);cursor:pointer}
+.it input{width:24px;height:24px;accent-color:var(--g);flex:none}
+.it span{flex:1}
+.it em{font-style:normal;font-weight:600;text-align:right}
+.it.done span,.it.done em{text-decoration:line-through;color:var(--mut)}
+.sw{display:flex;align-items:center;gap:10px;min-height:48px;font-size:15px;cursor:pointer}
+.sw input{width:22px;height:22px;accent-color:var(--g)}
+.empty{padding:28px 16px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:14px}
+.lbl{font-size:13px;color:var(--mut);margin:0 0 6px}
+</style>
+<section id="einkauf" hidden>
+ <div id="shopwrap"></div>
+</section>
+<p class="lbl" style="margin-top:28px">Nährwerte sind Schätzungen. Deine Auswahl wird nur auf diesem Gerät gespeichert.</p>
+</main>
+
+<style>
+.dlg{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.dlg[hidden]{display:none}
+.dlg article{background:var(--bg);border-radius:18px 18px 0 0;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.dlg{align-items:center}.dlg article{border-radius:18px}}
+.dlg h2{font-size:28px;margin:4px 0 10px}
+.dlg table{width:100%;border-collapse:collapse;font-size:16px}
+.dlg td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.dlg td:first-child{text-align:right;white-space:nowrap;width:1%;padding-right:12px;font-weight:600}
+.dlg ol{padding-left:22px;margin:0}
+.dlg li{margin-bottom:10px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:13px;color:var(--mut);background:var(--g2);border-radius:12px;padding:10px}
+.nums b{display:block;font:800 19px Outfit,sans-serif;color:var(--ink)}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 8px}
+.dh h3{font-size:20px}
+.close{position:sticky;top:0;float:right;width:44px;height:44px;border-radius:22px;border:0;background:var(--g2);font-size:22px;cursor:pointer}
+</style>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true"><article id="dlgc"></article></div>
+
+<script>
+{
+const R=[{"id": "petersilie-miso-haehnchen", "name": "Petersilie-Miso-Hähnchen", "k": "Protein", "p": 2, "n": [233, 39, 3, 7, 1], "z": [["Hähnchenbrustfilet", 320, "g"], ["Olivenöl", 1, "EL"], ["Knoblauch", 2, "Zehe"], ["Petersilie (oder andere Kräuter)", 1, "Handvoll"], ["Ume Su (fermentierter Aprikosenessig)", 2, "TL"], ["Miso, hell/süß", 2, "TL"], ["Salz", 1, "Prise"]], "s": ["Hähnchenbrust in Stücke schneiden und in Olivenöl hellbraun anbraten.", "Knoblauch und Petersilie fein hacken und zum Hähnchen geben.", "Mit einem Schuss Ume Su ablöschen und salzen.", "Pfanne vom Herd nehmen. Wenn die größte Hitze weg ist, Miso unterrühren."], "t": "Miso erst ohne Hitze dazugeben, dann bleibt die milde Süße erhalten."}, {"id": "erdnuss-zitronen-tofu", "name": "Erdnuss-Zitronen-Tofu", "k": "Protein", "p": 2, "n": [339, 29, 4, 23, 3], "z": [["Tofu natur", 400, "g"], ["Olivenöl", 1, "EL"], ["Erdnussmus", 15, "g"], ["Wasser", 2, "EL"], ["Sojasauce", 2, "TL"], ["Bio-Zitrone (Saft)", 0.5, "Stück"], ["Sriracha", 1, "TL"]], "s": ["Tofu in kleine Würfel schneiden.", "In derselben Pfanne (kurz auswischen) in Olivenöl knusprig braten.", "Erdnussmus, Wasser, Sojasauce, Zitronensaft und Sriracha verrühren.", "Soße über den Tofu geben und kurz eindicken lassen."], "t": "Im Video heißt er auch „Peanut-Chili-Tofu“."}, {"id": "zitronengras-miso-tempeh", "name": "Zitronengras-Miso-Tempeh", "k": "Protein", "p": 1, "n": [486, 40, 21, 30, 8], "z": [["Tempeh", 200, "g"], ["Sesamöl, geröstet", 2, "TL"], ["Miso, dunkel", 1, "TL"], ["Sojasauce", 1.5, "TL"], ["Zitronengras", 1, "Stängel"], ["Knoblauch", 2, "Zehe"], ["Wasser", 2, "EL"]], "s": ["Tempeh würfeln und mit einem kleinen Schuss Sesamöl anbraten.", "Miso und Sojasauce verrühren.", "Vom Zitronengras den inneren, nicht holzigen Teil fein schneiden, Knoblauch hacken, beides zum Tempeh geben.", "Mit der Miso-Soja-Mischung direkt in der heißen Pfanne ablöschen (für Röstaromen).", "Mit etwas Wasser den Bratsatz lösen, zum Schluss mit 1 TL Sesamöl abschmecken."], "t": "Restliches Zitronengras einfrieren, dann ist immer frisches da."}, {"id": "zitronen-minz-hirse", "name": "Zitronen-Minz-Hirse", "k": "Kohlenhydrate", "p": 2, "n": [239, 7, 42, 5, 2], "z": [["Hirse (trocken)", 120, "g"], ["Bio-Zitrone (Schale + Saft)", 0.5, "Stück"], ["Minze", 1, "Handvoll"], ["Olivenöl", 1, "TL"], ["Salz", 1, "Prise"]], "s": ["Hirse nach Packungsanweisung kochen.", "Zitronenschale abreiben und den Saft einer halben Zitrone dazugeben.", "Minze fein hacken und mit dem Olivenöl unter die Hirse mischen."], "t": "Die Säure der Zitrone hilft, das Eisen aus der Hirse besser aufzunehmen."}, {"id": "quinoa-tomaten-gurken-salat", "name": "Quinoa-Tomaten-Gurken-Salat", "k": "Kohlenhydrate", "p": 1, "n": [261, 10, 41, 4, 6], "z": [["Quinoa (trocken)", 60, "g"], ["Gemüsebrühe (z. B. Bayrisch)", 1, "TL"], ["Gurke", 0.5, "Stück"], ["Cherrytomaten", 50, "g"], ["Heller Balsamico", 1.5, "TL"]], "s": ["Quinoa in Brühe garen.", "Halbe Gurke und Cherrytomaten klein schneiden und untermischen.", "Mit hellem Balsamico abschmecken."], "t": "Quinoa liefert alle essenziellen Aminosäuren. Im Video auch „Mediterraner Quinoa-Salat“."}, {"id": "ingwer-limetten-reis", "name": "Ingwer-Limetten-Reis", "k": "Kohlenhydrate", "p": 2, "n": [222, 5, 49, 0, 1], "z": [["Basmati- oder Jasminreis (trocken)", 120, "g"], ["Ingwer", 1, "daumengroßes Stück"], ["Bio-Limette (Saft)", 0.5, "Stück"], ["Koriander (oder andere Kräuter)", 1, "Handvoll"], ["Fischsauce", 1.5, "TL"]], "s": ["Reis kochen.", "Ingwer mit einem Teelöffel schälen und fein reiben.", "Limettensaft und gehackten Koriander dazugeben.", "Mit Fischsauce abschmecken."], "t": "Im Video auch „Ginger-Limette-Reis“."}, {"id": "kichererbsen-edamame-fenchel", "name": "Kichererbsen-Edamame-Fenchel", "k": "Hülsenfrüchte", "p": 2, "n": [225, 13, 19, 9, 10], "z": [["Kichererbsen (abgetropft)", 200, "g"], ["Edamame (TK, Kerne)", 100, "g"], ["Fenchel", 100, "g"], ["Sojasauce", 1.5, "TL"], ["Sesamöl, geröstet", 1.5, "TL"]], "s": ["Edamame auftauen (oder kurz blanchieren).", "Fenchel in feine Streifen schneiden und klein hacken.", "Mit Kichererbsen und Edamame mischen.", "Mit Sojasauce und Sesamöl abrunden."], "t": "Statt Edamame gehen auch TK-Erbsen. Im Video auch „Edamame-Kichererbsen-Slam“."}, {"id": "smokey-kidney-mais-salat", "name": "Smokey Kidney-Mais-Salat", "k": "Hülsenfrüchte", "p": 1, "n": [304, 17, 36, 7, 16], "z": [["Kidneybohnen (abgetropft)", 120, "g"], ["Zuckermais", 50, "g"], ["Spitzpaprika (rot)", 1, "Stück"], ["Brokkoli, roh", 150, "g"], ["Geräuchertes Paprikapulver (oder Umami in Your Face)", 1, "TL"], ["Schwarzer Knoblauch (optional)", 1, "Zehe"], ["Bio-Limette (Saft)", 0.5, "Stück"], ["Olivenöl", 1, "TL"]], "s": ["Paprika würfeln, Brokkoli roh in mundgerechte Stücke schneiden.", "Mit Kidneybohnen und Mais mischen.", "Mit Rauchpaprika (und schwarzem Knoblauch) würzen.", "Limettensaft und Olivenöl dazugeben."], "t": "Brokkoli kommt im Video vor, steht aber nicht auf der Einkaufsliste. Roher Brokkoli liefert viel Sulforaphan. Im Video auch „Smokey Black Bean & Chili“."}, {"id": "linsen-radieschen-salat", "name": "Linsen-Radieschen-Salat", "k": "Hülsenfrüchte", "p": 2, "n": [320, 21, 36, 6, 16], "z": [["Linsen (trocken)", 160, "g"], ["Radieschen", 8, "Stück"], ["Frühlingszwiebeln", 1, "Bund"], ["Olivenöl", 1, "EL"], ["Ume Su", 2, "TL"]], "s": ["Linsen nach Packungsanweisung bissfest kochen und abkühlen lassen.", "Radieschen in Scheiben, Frühlingszwiebeln in Ringe schneiden.", "Alles mischen und mit Olivenöl und Ume Su abschmecken."], "t": "Radieschen liefern ebenfalls Sulforaphan."}, {"id": "rinderhack-reis-pfanne", "name": "Rinderhack-Reis-Pfanne mit Rosenkohl & Bohnen", "k": "Hauptgerichte", "p": 2, "n": [863, 55, 72, 37, 11], "z": [["Vollkorn-Basmatireis (trocken)", 150, "g"], ["Rinderhack", 400, "g"], ["Rosenkohl", 200, "g"], ["Brechbohnen", 200, "g"], ["Pflanzliche Sahne, fettarm", 100, "ml"], ["Zwiebeln", 3, "Stück"], ["Knoblauch", 3, "Zehe"], ["Salz", 1, "Prise"], ["Pfeffer", 1, "Prise"], ["Paprikapulver", 1, "TL"], ["Chiliflocken", 0.5, "TL"]], "s": ["Reis nach Packungsanweisung kochen (Vollkornreis braucht etwa 25–30 Minuten).", "Rosenkohl putzen und halbieren, Bohnen in mundgerechte Stücke brechen. Beides in Salzwasser 5–6 Minuten bissfest garen und abgießen.", "Zwiebeln in Würfel schneiden, Knoblauch fein hacken.", "Rinderhack in einer großen Pfanne ohne Öl krümelig anbraten, bis es Farbe hat.", "Zwiebeln dazugeben und 3–4 Minuten mitbraten, dann Knoblauch kurz mitrösten.", "Mit Salz, Pfeffer, Paprikapulver und Chiliflocken würzen.", "Rosenkohl und Bohnen dazugeben, die pflanzliche Sahne einrühren und 2–3 Minuten köcheln lassen.", "Reis unterheben oder getrennt dazu servieren, abschmecken."], "t": "Das Hack braucht kein Öl, es brät im eigenen Fett. Zubereitung von Claude ergänzt, weil nur die Zutaten vorlagen."}];
+const K=[...new Set(R.map(r=>r.k))];
+const byId=Object.fromEntries(R.map(r=>[r.id,r]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=x=>(Math.round(x*10)/10).toString().replace('.',',');
+const pl=p=>p+' Portion'+(p>1?'en':'');
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+let sel=load('mp-sel',{});for(const id in sel)if(!byId[id])delete sel[id];
+let checked=new Set(load('mp-check',[]));
+let showVorrat=load('mp-vorrat',false);
+const save=()=>{try{localStorage.setItem('mp-sel',JSON.stringify(sel));localStorage.setItem('mp-check',JSON.stringify([...checked]));localStorage.setItem('mp-vorrat',JSON.stringify(showVorrat))}catch(e){}};
+
+let filt='Alle';
+function drawCards(){
+ document.getElementById('filt').innerHTML=['Alle',...K].map(f=>`<button aria-pressed="${f===filt}" data-f="${f}">${f}</button>`).join('');
+ document.getElementById('cards').innerHTML=R.filter(r=>filt==='Alle'||r.k===filt).map(r=>{const p=sel[r.id];return `<div class="rc${p?' on':''}">
+  <button class="open" data-r="${r.id}"><small>${r.k}</small><h3>${esc(r.name)}</h3><span class="meta"><b>${r.n[0]} kcal</b> · <b>${r.n[1]} g</b> Protein pro Portion</span><span class="meta">Rezept für ${pl(r.p)} · ${r.z.length} Zutaten</span></button>
+  <div class="add">${p?`<div class="pm"><button data-m="${r.id}" data-d="-1" aria-label="Weniger Portionen">−</button><span>${pl(p)}</span><button data-m="${r.id}" data-d="1" aria-label="Mehr Portionen">+</button></div><button class="tg" data-t="${r.id}">✓ Auf der Liste</button>`:`<button class="tg" data-t="${r.id}">+ Auf die Einkaufsliste</button>`}</div></div>`}).join('');
+ document.getElementById('badge').textContent=Object.keys(sel).length||'';
+}
+document.getElementById('filt').addEventListener('click',e=>{const b=e.target.closest('button');if(b){filt=b.dataset.f;drawCards()}});
+document.getElementById('cards').addEventListener('click',e=>{
+ const o=e.target.closest('[data-r]'),t=e.target.closest('[data-t]'),m=e.target.closest('[data-m]');
+ if(o)openR(o.dataset.r,sel[o.dataset.r]||byId[o.dataset.r].p);
+ if(t){const id=t.dataset.t;sel[id]?delete sel[id]:sel[id]=byId[id].p;save();drawAll()}
+ if(m){const id=m.dataset.m,v=sel[id]+ +m.dataset.d;v<1?delete sel[id]:sel[id]=v;save();drawAll()}
+});
+
+const dlg=document.getElementById('dlg'),dc=document.getElementById('dlgc');
+function openR(id,p){
+ const r=byId[id],f=p/r.p;
+ dc.innerHTML=`<button class="close" data-close aria-label="Schließen">×</button><small style="color:var(--acc);font-weight:600">${r.k}</small><h2>${esc(r.name)}</h2>
+ <div class="nums"><span><b>${r.n[0]}</b>kcal</span><span><b>${r.n[1]} g</b>Protein</span><span><b>${r.n[2]} g</b>KH</span><span><b>${r.n[4]} g</b>Ballastst.</span></div>
+ <p class="lbl" style="margin-top:6px">pro Portion</p>
+ <div class="dh"><h3>Zutaten</h3><div class="pm"><button data-p="-1" aria-label="Weniger Portionen">−</button><span>${pl(p)}</span><button data-p="1" aria-label="Mehr Portionen">+</button></div></div>
+ <table>${r.z.map(z=>`<tr><td>${fmt(z[1]*f)} ${esc(z[2])}</td><td>${esc(z[0])}</td></tr>`).join('')}</table>
+ <div class="dh"><h3>Zubereitung</h3></div><ol>${r.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+ <p><b>Tipp:</b> ${esc(r.t)}</p>
+ <button class="btn pri" style="width:100%" data-addp>${sel[id]?'Auf der Liste ('+pl(sel[id])+') · mit '+pl(p)+' übernehmen':'Mit '+pl(p)+' auf die Einkaufsliste'}</button>`;
+ dc.dataset.id=id;dc.dataset.p=p;dlg.hidden=false;
+}
+dlg.addEventListener('click',e=>{
+ if(e.target===dlg||e.target.closest('[data-close]')){dlg.hidden=true;return}
+ const b=e.target.closest('[data-p]');if(b){openR(dc.dataset.id,Math.max(1,+dc.dataset.p+ +b.dataset.p));return}
+ if(e.target.closest('[data-addp]')){sel[dc.dataset.id]=+dc.dataset.p;save();drawAll();dlg.hidden=true}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dlg.hidden=true});
+
+const VORRAT=/^pfeffer|chili|öl\b|öl,|sauce|soja|miso|balsamico|ume su|sriracha|brühe|paprikapulver|erdnussmus|salz|fischsauce|wasser/i;
+const CAT=[['Obst, Gemüse & Kräuter',/zitrone|limette|minze|petersilie|koriander|kräuter|gurke|tomate|fenchel|paprika|brokkoli|radieschen|zwiebel|ingwer|zitronengras|knoblauch|salat|spinat|karotte|möhre|zucchini|aubergine|pilz|champignon|apfel|banane|beere|avocado|kartoffel|rosenkohl|brechbohnen|grüne bohnen/i],['Kühlregal & Tiefkühl',/hähnchen|tofu|tempeh|edamame|ei\b|eier|joghurt|quark|käse|milch|sahne|butter|fisch|lachs|hack|rind|pute/i],['Trockenwaren & Dosen',/hirse|quinoa|reis|linsen|kichererbsen|kidney|mais|nudel|pasta|haferflocken|mehl/i],['Sonstiges',/./],['Vorrat (meist daheim)',/./]];
+let lines=[];
+function drawShop(){
+ const ids=Object.keys(sel),w=document.getElementById('shopwrap');
+ if(!ids.length){w.innerHTML='<div class="empty">Noch nichts auf der Liste.<br>Tippe bei einem Rezept auf <b>+ Auf die Einkaufsliste</b>.<br><br><a href="#rezepte" class="btn pri" style="display:inline-flex;align-items:center;text-decoration:none">Zu den Rezepten</a></div>';return}
+ const m={};
+ ids.forEach(id=>{const r=byId[id],f=sel[id]/r.p;r.z.forEach(([n,q,u])=>{if(/^wasser$/i.test(n))return;const k=n+'|'+u;m[k]=(m[k]||0)+q*f})});
+ const g=CAT.map(c=>({t:c[0],it:[]}));
+ Object.entries(m).forEach(([k,q])=>{const [n,u]=k.split('|');const gi=VORRAT.test(n)?4:CAT.findIndex(c=>c[1].test(n));g[gi].it.push({k,n,q:fmt(q)+' '+u})});
+ lines=[];let open=0,all=0;
+ const groups=g.filter((x,i)=>x.it.length&&(i<4||showVorrat)).map(x=>{const items=x.it.sort((a,b)=>a.n.localeCompare(b.n,'de'));
+  return `<div class="grp"><h3>${x.t}</h3>${items.map(i=>{const on=checked.has(i.k);all++;if(!on){open++;lines.push('- '+i.q+' '+i.n)}
+  return `<label class="it${on?' done':''}"><input type="checkbox" data-k="${esc(i.k)}"${on?' checked':''}><span>${esc(i.n)}</span><em>${esc(i.q)}</em></label>`}).join('')}</div>`}).join('');
+ w.innerHTML=`<p class="lbl">Für diese Rezepte</p><div class="sel">${ids.map(id=>`<div class="row"><b>${esc(byId[id].name)}</b><div class="pm"><button data-m="${id}" data-d="-1" aria-label="Weniger Portionen">−</button><span>${pl(sel[id])}</span><button data-m="${id}" data-d="1" aria-label="Mehr Portionen">+</button></div><button class="x" data-rm="${id}" aria-label="Entfernen">×</button></div>`).join('')}</div>
+ <div class="tools"><button class="btn pri" id="share">Liste teilen</button><button class="btn" id="unchk">Haken entfernen</button><button class="btn" id="clear">Liste leeren</button></div>
+ <label class="sw"><input type="checkbox" id="vor"${showVorrat?' checked':''}> Vorrat anzeigen (Öl, Gewürze, Saucen)</label>
+ <p class="lbl">${open} von ${all} noch zu kaufen. Tippe an, was du schon hast oder im Wagen liegt.</p>${groups}`;
+}
+document.getElementById('shopwrap').addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='vor'){showVorrat=t.checked;save();drawShop();return}
+ const k=t.dataset.k;if(!k)return;t.checked?checked.add(k):checked.delete(k);save();drawShop();
+});
+document.getElementById('shopwrap').addEventListener('click',async e=>{
+ const m=e.target.closest('[data-m]'),rm=e.target.closest('[data-rm]'),id=e.target.id;
+ if(m){const i=m.dataset.m,v=sel[i]+ +m.dataset.d;v<1?delete sel[i]:sel[i]=v;save();drawAll()}
+ if(rm){delete sel[rm.dataset.rm];save();drawAll()}
+ if(id==='unchk'){checked.clear();save();drawShop()}
+ if(id==='clear'){sel={};checked.clear();save();drawAll()}
+ if(id==='share'){const b=e.target,txt='Einkaufsliste\n'+lines.join('\n');
+  try{if(navigator.share){await navigator.share({title:'Einkaufsliste',text:txt})}else{await navigator.clipboard.writeText(txt);b.textContent='Kopiert';setTimeout(()=>b.textContent='Liste teilen',1800)}}
+  catch(err){if(err&&err.name==='AbortError')return;try{await navigator.clipboard.writeText(txt);b.textContent='Kopiert'}catch(e2){b.textContent='Teilen nicht möglich'}setTimeout(()=>b.textContent='Liste teilen',1800)}}
+});
+
+function drawAll(){drawCards();drawShop()}
+const VIEWS=['rezepte','einkauf'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'rezepte';VIEWS.forEach(x=>document.getElementById(x).hidden=x!==v);document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)}
+addEventListener('hashchange',route);
+drawAll();route();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
