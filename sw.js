@@ -1,5 +1,5 @@
 // Version erhöhen, wenn du die App änderst, damit die Handys die neue Fassung laden
-const CACHE = 'planner-v11';
+const CACHE = 'planner-v15';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
